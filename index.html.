@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VIRAL CUT AI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:20px;background:#09090f;color:white;font-family:Arial,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:35px}
+.logo{font-size:21px;font-weight:900}
+.logo span{color:#a855f7}
+.status{font-size:10px;color:#4ade80}
+h1{font-size:27px}
+.muted{color:#999;font-size:13px;line-height:1.6}
+.card{background:#171722;border:1px solid #30303e;border-radius:15px;padding:18px;margin:18px 0}
+.card h2{font-size:15px;margin-top:0}
+.upload{display:block;text-align:center;padding:28px 12px;border:2px dashed #70518c;border-radius:12px}
+.upload strong{color:#c084fc}
+input[type=file]{display:none}
+button{width:100%;padding:15px;background:#9333ea;color:white;border:0;border-radius:10px;font-weight:bold;margin-top:15px}
+button:disabled{opacity:.4}
+video{width:100%;margin-top:15px;border-radius:10px;display:none;background:black}
+.info{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid #30303e;font-size:13px}
+.info span:last-child{text-align:right;color:#c4b5fd}
+#chunks{font-size:13px;line-height:1.8;color:#ddd}
+.chunk{padding:10px;background:#242434;border-radius:8px;margin:8px 0}
+#message{color:#4ade80;font-size:13px;line-height:1.5}
+footer{text-align:center;color:#666;font-size:11px;margin:30px 0}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">VIRAL CUT <span>AI.</span></div>
+ <div class="status">● MOTOR LOCAL</div>
+</header>
+
+<h1>Convierte vídeos largos en clips.</h1>
+<p class="muted">Analiza podcasts, entrevistas y vídeos para encontrar momentos que merezcan convertirse en clips.</p>
+
+<div class="card">
+ <h2>01. VÍDEO ORIGINAL</h2>
+ <label class="upload" for="video">
+  <div style="font-size:38px">🎬</div>
+  <strong>Seleccionar vídeo</strong>
+  <p class="muted">Elige un archivo de tu teléfono</p>
+ </label>
+ <input id="video" type="file" accept="video/*">
+ <video id="preview" controls playsinline></video>
+ <p id="message">Esperando un vídeo.</p>
+</div>
+
+<div class="card">
+ <h2>02. INFORMACIÓN DEL VÍDEO</h2>
+ <div class="info"><span>Nombre</span><span id="name">—</span></div>
+ <div class="info"><span>Duración</span><span id="duration">—</span></div>
+ <div class="info"><span>Tamaño</span><span id="size">—</span></div>
+ <div class="info"><span>Formato</span><span id="format">—</span></div>
+</div>
+
+<div class="card">
+ <h2>03. PLAN DE ANÁLISIS</h2>
+ <p class="muted">El vídeo se organizará en fragmentos de 10 minutos para preparar el análisis sin cargar todo el contenido a la vez.</p>
+ <div id="chunks">Selecciona un vídeo para calcular los fragmentos.</div>
+</div>
+
+<div class="card">
+ <h2>04. SIGUIENTE MOTOR</h2>
+ <p class="muted">La siguiente etapa incorporará reconocimiento de voz, transcripción y detección de los mejores momentos.</p>
+</div>
+
+<footer>VIRAL CUT AI · PROCESAMIENTO LOCAL</footer>
+
+<script>
+const input=document.getElementById("video");
+const preview=document.getElementById("preview");
+const message=document.getElementById("message");
+let videoURL=null;
+
+function timeText(seconds){
+ const h=Math.floor(seconds/3600);
+ const m=Math.floor((seconds%3600)/60);
+ const s=Math.floor(seconds%60);
+ return h ? `${h} h ${m} min ${s} s` : `${m} min ${s} s`;
+}
+
+input.addEventListener("change",()=>{
+ const file=input.files[0];
+ if(!file)return;
+
+ if(!file.type.startsWith("video/")){
+  message.textContent="El archivo seleccionado no parece ser un vídeo.";
+  return;
+ }
+
+ if(videoURL)URL.revokeObjectURL(videoURL);
+ videoURL=URL.createObjectURL(file);
+ preview.src=videoURL;
+ preview.style.display="block";
+
+ document.getElementById("name").textContent=file.name;
+ document.getElementById("size").textContent=
+  (file.size/1024/1024).toFixed(2)+" MB";
+ document.getElementById("format").textContent=file.type||"Desconocido";
+ document.getElementById("duration").textContent="Leyendo vídeo...";
+ document.getElementById("chunks").textContent="Calculando...";
+
+ preview.onloadedmetadata=()=>{
+  const total=preview.duration;
+
+  if(!Number.isFinite(total)){
+   message.textContent="No se pudo leer la duración de este vídeo.";
+   return;
+  }
+
+  document.getElementById("duration").textContent=timeText(total);
+
+  const block=600;
+  const count=Math.ceil(total/block);
+  let html=`<p><b>${count} fragmentos preparados</b></p>`;
+
+  for(let i=0;i<count;i++){
+   const start=i*block;
+   const end=Math.min((i+1)*block,total);
+   html+=`<div class="chunk">Fragmento ${i+1}: ${timeText(start)} – ${timeText(end)}</div>`;
+  }
+
+  document.getElementById("chunks").innerHTML=html;
+  message.textContent="✓ Vídeo leído correctamente. Plan de análisis preparado.";
+ };
+ preview.onerror=()=>{
+  message.textContent="No se pudo leer este vídeo. Prueba con otro formato compatible.";
+ };
+});
+</script>
+</body>
+</html>
+
